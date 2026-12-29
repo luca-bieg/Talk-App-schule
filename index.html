@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>TECH COM</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div><div class="eyebrow">SCHOOL INTERCOM</div><h1>TECH <span>COM</span></h1></div>
+      <div id="status" class="status offline"><i></i> Nicht verbunden</div>
+    </header>
+
+    <section id="joinScreen" class="panel join-panel">
+      <h2>Bei Veranstaltung anmelden</h2>
+      <p class="muted">Trage ein, wie du im Team erreichbar sein möchtest.</p>
+      <form id="joinForm">
+        <label>Dein Name<input id="name" maxlength="32" placeholder="z. B. Luca" required></label>
+        <label>Deine Position<input id="position" maxlength="40" placeholder="z. B. FOH, Bühne links, Licht" required></label>
+        <label>Veranstaltungs-Code<input id="room" maxlength="32" placeholder="z. B. WINTERBALL" required></label>
+        <label>Rolle<select id="role"><option value="tech">Techniker</option><option value="foh">FOH / Leitstelle</option></select></label>
+        <button class="primary" type="submit">Verbinden</button>
+      </form>
+      <p class="hint">Alle Teilnehmer können im Conference-Modus sprechen und hören.</p>
+    </section>
+
+    <section id="mainScreen" hidden>
+      <div class="toolbar">
+        <div><div class="eyebrow">AKTIVER RAUM</div><strong id="roomLabel">—</strong></div>
+        <button id="leaveBtn" class="quiet">Verlassen</button>
+      </div>
+      <div class="grid">
+        <section class="panel people-panel">
+          <div class="section-head"><h2>Team</h2><span id="count" class="count">0 online</span></div>
+          <div id="members" class="members"></div>
+          <div class="audio-controls">
+            <button id="muteBtn" class="mute">Mikrofon stummschalten</button>
+            <div class="hint">Tippe auf eine Person, um sie direkt anzurufen.</div>
+          </div>
+        </section>
+        <section class="panel chat-panel">
+          <div class="section-head"><h2>Nachrichten</h2><span class="count">Team-Chat</span></div>
+          <div id="messages" class="messages"></div>
+          <form id="chatForm" class="chat-form">
+            <select id="chatTo" aria-label="Empfänger"><option value="">An alle</option></select>
+            <input id="chatInput" placeholder="Nachricht schreiben…" maxlength="500" autocomplete="off">
+            <button class="primary send" type="submit">Senden</button>
+          </form>
+        </section>
+      </div>
+      <div id="callBanner" class="call-banner" hidden></div>
+    </section>
+    <footer>TECH COM · Interne Kommunikation der Technikgruppe</footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

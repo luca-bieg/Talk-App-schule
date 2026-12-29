@@ -1,0 +1,25 @@
+*{box-sizing:border-box} :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#f8fafc;background:#0b1120}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#1d3554 0,transparent 34%),#0b1120}
+.app{max-width:1180px;margin:auto;padding:24px 22px 18px;min-height:100vh;display:flex;flex-direction:column;gap:20px}
+header,.toolbar,.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#7f9bb9;font-weight:800}h1{font-size:30px;letter-spacing:2px;margin:4px 0 0;font-weight:900}h1 span{color:#55d6a5}
+h2{font-size:18px;margin:0}.status{font-size:12px;padding:9px 12px;border-radius:30px;background:#1b2637;color:#9ca3af}.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef6464;margin-right:7px}.status.online i{background:#55d6a5}
+.panel{background:rgba(20,30,47,.92);border:1px solid #29384d;border-radius:18px;padding:20px;box-shadow:0 12px 35px #0002}
+.join-panel{width:min(100%,520px);margin:35px auto 0}.muted,.hint{color:#91a1b5;font-size:13px;line-height:1.5}.join-panel form{display:grid;gap:14px;margin-top:22px}
+label{display:grid;gap:7px;font-size:12px;color:#b8c5d5;font-weight:650}
+input,select{width:100%;border:1px solid #35465d;border-radius:10px;background:#0e1929;color:#f8fafc;padding:13px 12px;font:inherit;min-width:0}
+input:focus,select:focus{outline:2px solid #3c9c7d;border-color:transparent}
+button{border:0;border-radius:10px;padding:12px 15px;font:inherit;font-weight:750;cursor:pointer;touch-action:manipulation}
+.primary{background:#4bd3a0;color:#092018}.primary:active,.mute:active{transform:scale(.98)}
+.hint{margin:12px 0 0}.toolbar{padding:0 4px}.quiet{background:#202d40;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.people-panel,.chat-panel{min-height:490px;display:flex;flex-direction:column}
+.count{font-size:11px;color:#8da0b7}.members{display:grid;gap:9px;margin-top:18px;overflow:auto}
+.member{display:flex;align-items:center;gap:11px;background:#111e30;border:1px solid #25364c;padding:12px;border-radius:12px;text-align:left;color:#f8fafc;width:100%}
+.member.active{border-color:#4bd3a0;background:#122b2a}.avatar{width:36px;height:36px;border-radius:11px;background:#263d52;display:grid;place-items:center;font-weight:850;color:#75e0b7;flex:none}
+.member-info{min-width:0;flex:1}.member-name{font-weight:750;font-size:14px}.member-position{font-size:11px;color:#91a1b5;margin-top:3px}.tag{font-size:9px;color:#75e0b7;background:#1c3b39;padding:5px 7px;border-radius:6px}
+.audio-controls{margin-top:auto;padding-top:18px}.mute{width:100%;background:#27384d;color:#e5edf6}.mute.muted{background:#743c43;color:white}
+.messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:15px 2px}.message{background:#111e30;border-radius:11px;padding:10px 12px;max-width:90%;align-self:flex-start}.message.own{align-self:flex-end;background:#173c36}.message strong{font-size:11px;color:#75e0b7}.message p{font-size:13px;margin:4px 0 0;overflow-wrap:anywhere}.message time{font-size:9px;color:#8292a7}
+.chat-form{display:grid;grid-template-columns:110px 1fr auto;gap:7px}.chat-form input,.chat-form select{padding:11px 9px;font-size:12px}.send{padding:10px 13px}.call-banner{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#173c36;border:1px solid #4bd3a0;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px #0007;font-size:13px}
+footer{text-align:center;color:#63758d;font-size:10px;margin-top:auto;padding-top:12px}
+@media(max-width:760px){.app{padding:17px 13px;gap:15px}.grid{grid-template-columns:1fr}.people-panel,.chat-panel{min-height:unset}.people-panel{min-height:350px}.chat-panel{height:390px}.join-panel{margin-top:12px}header{align-items:flex-start}h1{font-size:25px}.status{font-size:10px}.chat-form{grid-template-columns:88px 1fr}.chat-form .send{grid-column:2}.chat-form select{grid-row:1;grid-column:1}.chat-form input{grid-row:1;grid-column:2}}
+@media(orientation:landscape) and (max-height:600px){.app{padding:12px 18px;gap:10px}.grid{grid-template-columns:1fr 1fr}.people-panel,.chat-panel{min-height:calc(100vh - 150px)}}
