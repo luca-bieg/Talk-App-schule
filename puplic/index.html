@@ -1,1 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10151d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><title>TECH COM</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="brand"><div class="logo">TC</div><div><h1>TECH COM</h1><p>Intercom · Schultechnik</p></div></div><div id="status" class="status offline">Nicht verbunden</div></header>
+    <section id="login" class="login card">
+      <div class="eyebrow">VERBINDUNG HERSTELLEN</div><h2>Willkommen bei TECH COM</h2><p class="muted">Melde dich für eure Veranstaltung an.</p>
+      <label>Dein Modus<select id="role"><option value="tech">Techniker</option><option value="foh">FOH-Kontrollzentrale</option></select></label>
+      <label>Dein Name<input id="name" maxlength="28" placeholder="z. B. Luca"></label>
+      <label id="positionWrap">Deine Position<input id="position" maxlength="32" placeholder="z. B. Bühne links"></label>
+      <label>Veranstaltungs-Code<input id="roomCode" autocomplete="off" placeholder="Code von der Technikleitung"></label>
+      <label id="fohWrap" class="hidden">FOH-Admin-Code<input id="fohCode" type="password" autocomplete="off" placeholder="Nur für FOH"></label>
+      <button id="joinBtn" class="primary">Verbinden</button><p id="loginError" class="error"></p>
+      <p class="hint">Der FOH-Admin-Code ist nur für die Kontrollzentrale. Gib ihn nicht an andere weiter.</p>
+    </section>
 
+    <section id="app" class="hidden">
+      <div class="welcome"><div><div class="eyebrow" id="modeLabel">TECHNIKER</div><h2 id="hello">Hallo!</h2></div><button id="leaveBtn" class="ghost">Trennen</button></div>
+      <div class="dashboard">
+        <section class="card people"><div class="sectionHead"><div><div class="eyebrow">LIVE</div><h3>Teilnehmer <span id="count" class="count">0</span></h3></div><span class="liveDot">● Online</span></div><div id="members" class="memberList"></div></section>
+        <section class="card audio"><div class="eyebrow">SPRACHVERBINDUNG</div><h3>Conference</h3><p class="muted">Alle verbundenen Geräte können miteinander sprechen.</p><button id="muteBtn" class="mute">🎙 Mikrofon stummschalten</button><p id="audioNote" class="hint">Erlaube den Mikrofonzugriff. Lass diese Seite während der Veranstaltung geöffnet.</p></section>
+        <section class="card messages"><div class="sectionHead"><div><div class="eyebrow">KOMMUNIKATION</div><h3>Nachrichten</h3></div></div><div id="chatLog" class="chatLog"></div><div class="compose"><select id="recipient"><option value="all">An alle</option></select><input id="message" maxlength="500" placeholder="Nachricht schreiben …"><button id="sendBtn" class="primary send">Senden</button></div></section>
+      </div>
+    </section>
+    <footer>TECH COM · Private Schulversion · Für wichtige Veranstaltungen Ersatzkommunikation bereithalten.</footer>
+  </main>
+  <audio id="remoteAudio" autoplay playsinline></audio>
+  <script src="/socket.io/socket.io.js"></script><script src="/app.js"></script>
+</body></html>
