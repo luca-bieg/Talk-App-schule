@@ -1,36 +1,20 @@
-# TECH COM – Schulversion
+# TECH COM – Schulversion 1.2
 
-Eine kleine Intercom-Web-App für eine einzelne Veranstaltungstechnikgruppe.
+Private WebRTC intercom for a small school tech team. The browser audio is peer-to-peer where the network allows it; the Node.js server handles login checks, room membership, chat and WebRTC signaling.
 
-## Wie funktioniert die Verbindung?
-- Audio läuft über WebRTC direkt zwischen den Geräten (Peer-to-Peer).
-- Der Node.js-Server vermittelt nur Signalisierungsdaten (wer verbindet sich mit wem).
-- STUN hilft bei der direkten Verbindung. Manche Netzwerke blockieren direkte Verbindungen; dafür wäre später ein TURN-Server nötig.
-- Diese Version nutzt ein Mesh: Jedes Gerät baut eine Verbindung zu jedem anderen Gerät auf. Für kleine Teams geeignet, aber nicht für große Gruppen.
+## Render setup
+Create a Node Web Service connected to this repository.
+- Build command: `npm install`
+- Start command: `npm start`
+- Environment variables (required):
+  - `ROOM_CODE`: shared event access code for all users
+  - `FOH_CODE`: separate secret code for the FOH control center
 
-## Lokal starten
-Voraussetzung: Node.js 18 oder neuer.
+Use long, unique codes. Do not put codes into source files or share the FOH code with technicians. The server refuses to start if either variable is missing.
 
-```bash
-npm install
-npm start
-```
-Dann `http://localhost:3000` öffnen.
-
-**Mikrofonzugriff:** Im Browser funktioniert `getUserMedia` normalerweise nur über HTTPS oder `localhost`. Für mehrere Handys/iPads muss die App daher auf einem HTTPS-fähigen Host laufen.
-
-## Auf dem iPad installieren
-1. TECH COM in Safari über die HTTPS-Adresse öffnen.
-2. Teilen → „Zum Home-Bildschirm“.
-3. Mikrofonzugriff erlauben.
-4. Safari/PWA während der Veranstaltung im Vordergrund lassen. iPadOS kann Hintergrund-Web-Apps und deren Audioverbindungen pausieren.
-
-## Wichtige Grenzen
-- Nicht ohne Signalisierungsserver: Audio ist direkt, der Verbindungsaufbau benötigt aber einen Server.
-- Nur STUN ist enthalten. Bei manchen Mobilfunk-/WLAN-Konstellationen klappt P2P nicht; TURN wäre dann nötig.
-- Keine Anmeldung mit Passwort, keine Verschlüsselung der Chat-Nachrichten auf Anwendungsebene, keine Moderations- oder Missbrauchsschutzfunktionen.
-- WebRTC verschlüsselt Medienverbindungen transportseitig, trotzdem ist dies ein Prototyp und keine geprüfte sicherheitskritische Intercom-Anlage.
-- Mesh-Verbindungen belasten jedes Gerät mit zunehmender Teilnehmerzahl. Für einen kleinen Testkreis verwenden und bei wichtigen Veranstaltungen ein bewährtes Intercom-System als Rückfallebene behalten.
-
-## Deploy
-Auf einem Node.js-Host deployen, der WebSocket-Verbindungen unterstützt. HTTPS ist für Mikrofonzugriff erforderlich. Der Dienst muss dauerhaft laufen; ein kostenloser Host mit Schlafmodus kann den Verbindungsaufbau verzögern.
+## Notes / limitations
+- HTTPS is required for microphone access; Render provides HTTPS.
+- Audio uses WebRTC mesh with a public STUN server. Some networks require a TURN relay; without TURN, some devices may fail to connect.
+- Mesh audio scales poorly as participant count grows. Test with your actual devices and Wi-Fi before relying on it.
+- iOS may suspend browser audio when the app is backgrounded or the screen locks. Keep the page in the foreground and prevent auto-lock during use.
+- This is a prototype, not safety-critical professional intercom equipment. Keep a backup communication method.
