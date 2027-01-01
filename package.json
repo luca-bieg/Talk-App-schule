@@ -1,10 +1,44 @@
 {
-  "name": "tech-com-schule",
-  "version": "1.2.0",
+  "name": "tech-com-school",
+  "version": "1.1.0",
   "private": true,
-  "description": "Private WebRTC intercom for a school tech team",
-  "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" }
+  "description": "TECH COM mit Windows Companion und Stream Deck",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "companion": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "de.techcom.companion",
+    "productName": "TECH COM Companion",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "server.js",
+      "public/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "TECH-COM-Companion-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
 }

@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const http = require('http');
+const path = require('path');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -14,15 +15,34 @@ if (!ROOM_CODE || !FOH_CODE) {
   process.exit(1);
 }
 
-app.use(express.static('public', { extensions: ['html'] }));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'TECH COM' }));
 const members = new Map();
+const companions = new Set();
 const ROOM = 'tech-com-main';
 const safeText = (value, max = 80) => String(value || '').trim().replace(/[<>]/g, '').slice(0, max);
 function publicMember(m) { return { id: m.id, name: m.name, position: m.position, role: m.role, muted: !!m.muted, joinedAt: m.joinedAt }; }
 function broadcastMembers() { io.to(ROOM).emit('members', [...members.values()].map(publicMember)); }
 
 io.on('connection', socket => {
+  // Windows Companion registriert sich separat mit dem FOH-Code.
+  socket.on('companion:register', (payload = {}, ack = () => {}) => {
+    if (String(payload.fohCode || '') !== FOH_CODE) return ack({ ok: false, error: 'FOH-Code falsch.' });
+    socket.data.companion = true;
+    companions.add(socket.id);
+    ack({ ok: true });
+    io.to(ROOM).emit('companion:status', { online: true });
+  });
+  socket.on('streamdeck:action', (payload = {}, ack = () => {}) => {
+    if (!socket.data.joined || socket.data.role !== 'foh') return ack({ ok: false, error: 'Nur FOH darf PC-Aktionen auslösen.' });
+    const allowed = ['notepad','calculator','explorer','browser','hotkey'];
+    if (!allowed.includes(payload.type)) return ack({ ok: false, error: 'Aktion nicht erlaubt.' });
+    if (payload.type === 'hotkey' && !['ctrl+s','ctrl+z','ctrl+shift+s','alt+tab','win+e','ctrl+f','ctrl+p'].includes(payload.key)) return ack({ ok: false, error: 'Tastenkombination nicht freigegeben.' });
+    const targets = [...companions];
+    if (!targets.length) return ack({ ok: false, error: 'Windows Companion ist nicht verbunden.' });
+    targets.forEach(id => io.to(id).emit('companion:execute', { type: payload.type, key: payload.key }));
+    ack({ ok: true });
+  });
   socket.on('join', (payload = {}, ack = () => {}) => {
     if (socket.data.joined) return ack({ ok: false, error: 'Du bist bereits verbunden.' });
     const roomCode = String(payload.roomCode || '');
@@ -39,6 +59,7 @@ io.on('connection', socket => {
     const member = { id: socket.id, name, position: position || (role === 'foh' ? 'FOH' : 'Technik'), role, muted: false, joinedAt: Date.now() };
     members.set(socket.id, member);
     ack({ ok: true, self: publicMember(member), members: [...members.values()].map(publicMember) });
+    socket.emit('companion:status', { online: companions.size > 0 });
     socket.to(ROOM).emit('peer-joined', publicMember(member));
     broadcastMembers();
   });
@@ -62,6 +83,7 @@ io.on('connection', socket => {
     broadcastMembers();
   });
   socket.on('disconnect', () => {
+    if (companions.has(socket.id)) { companions.delete(socket.id); io.to(ROOM).emit('companion:status', { online: companions.size > 0 }); }
     if (!members.has(socket.id)) return;
     members.delete(socket.id);
     socket.to(ROOM).emit('peer-left', { id: socket.id });

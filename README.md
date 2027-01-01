@@ -1,20 +1,37 @@
-# TECH COM – Schulversion 1.2
+# TECH COM – Windows Companion
 
-Private WebRTC intercom for a small school tech team. The browser audio is peer-to-peer where the network allows it; the Node.js server handles login checks, room membership, chat and WebRTC signaling.
+Diese Version ergänzt TECH COM um einen Windows-Companion mit Infobereichsymbol (Tray) und einem ersten Stream-Deck-Modul.
 
-## Render setup
-Create a Node Web Service connected to this repository.
-- Build command: `npm install`
-- Start command: `npm start`
-- Environment variables (required):
-  - `ROOM_CODE`: shared event access code for all users
-  - `FOH_CODE`: separate secret code for the FOH control center
+## Enthalten
+- bestehende TECH-COM-Web-App (Intercom, Feedback Radar, Patchplan, Werkzeuge)
+- Stream-Deck-Seite mit freigegebenen Programmstarts und Tastenkürzeln
+- Windows-Companion mit Tray-Symbol; Fenster schließen/minimieren blendet es nur aus
+- Companion startet den lokalen TECH-COM-Server automatisch, wenn die Serveradresse `http://localhost:3000` ist
+- nur angemeldete FOH-Sockets können Stream-Deck-Aktionen anfordern; der Windows-Companion akzeptiert nur fest definierte Aktionen
 
-Use long, unique codes. Do not put codes into source files or share the FOH code with technicians. The server refuses to start if either variable is missing.
+## Einmaliger Start aus dem Projektordner (Windows)
+1. Installiere Node.js LTS.
+2. Entpacke das ZIP in einen festen Ordner.
+3. Öffne dort PowerShell oder Terminal und führe aus:
+   ```powershell
+   npm install
+   npm run companion
+   ```
+4. Beim ersten Start öffnet sich die Companion-Einstellung. Serveradresse auf `http://localhost:3000` lassen und Veranstaltungs-Code sowie FOH-Admin-Code eintragen. Das sind dieselben Codes, die du für TECH COM verwendest.
+5. Speichern. Der Companion startet den TECH-COM-Server automatisch. Windows kann beim ersten Start eine Firewall-Freigabe für Node/Electron anfragen; erlaube private Netzwerke.
+6. iPad und Samsung müssen im selben lokalen Netzwerk sein. Öffne dort `http://IP-DES-WINDOWS-PC:3000` im Browser und melde dich mit dem Veranstaltungs-Code an. Das Samsung/FOH-Gerät muss den FOH-Modus und FOH-Code verwenden.
 
-## Notes / limitations
-- HTTPS is required for microphone access; Render provides HTTPS.
-- Audio uses WebRTC mesh with a public STUN server. Some networks require a TURN relay; without TURN, some devices may fail to connect.
-- Mesh audio scales poorly as participant count grows. Test with your actual devices and Wi-Fi before relying on it.
-- iOS may suspend browser audio when the app is backgrounded or the screen locks. Keep the page in the foreground and prevent auto-lock during use.
-- This is a prototype, not safety-critical professional intercom equipment. Keep a backup communication method.
+## Windows-Installer bauen
+Auf einem Windows-PC mit Node.js im Projektordner:
+```powershell
+npm install
+npm run dist
+```
+Der Installer liegt anschließend unter `dist/TECH-COM-Companion-Setup-1.1.0.exe`.
+
+## Hinweise
+- Der Companion muss laufen, damit PC-Aktionen ausgeführt werden.
+- Das Schließen des Fensters blendet es in den Infobereich aus. Rechtsklick auf das Tray-Symbol > Beenden stoppt es.
+- Der lokale Server verwendet Port 3000. Falls dieser belegt ist, muss der Port vorerst in `electron/main.js` und in der Serveradresse konsistent geändert werden.
+- Die Stream-Deck-Aktionen sind bewusst begrenzt (Editor, Rechner, Explorer, Standardbrowser und ausgewählte Tastenkürzel). Beliebige Shell-Befehle oder frei übertragene Dateipfade werden nicht ausgeführt.
+- Dies ist ein erster funktionsfähiger Grundausbau. Benutzerdefinierte Seiten/Buttons und ein sauberer Installer-Download sind mögliche nächste Ausbaustufen.
