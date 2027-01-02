@@ -1,82 +1,94 @@
-const express = require("express");
-const http = require("http");
-const { Server } = require("socket.io");
+'use strict';
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" } });
+const io = new Server(server, { cors: { origin: false }, maxHttpBufferSize: 1e6 });
 const PORT = process.env.PORT || 3000;
+const ROOM_CODE = process.env.ROOM_CODE;
+const FOH_CODE = process.env.FOH_CODE;
+if (!ROOM_CODE || !FOH_CODE) {
+  console.error('Bitte ROOM_CODE und FOH_CODE als Umgebungsvariablen setzen.');
+  process.exit(1);
+}
 
-app.use(express.static("public"));
-app.get("/health", (_req, res) => res.json({ ok: true }));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'TECH COM' }));
+const members = new Map();
+const companions = new Set();
+const ROOM = 'tech-com-main';
+const safeText = (value, max = 80) => String(value || '').trim().replace(/[<>]/g, '').slice(0, max);
+function publicMember(m) { return { id: m.id, name: m.name, position: m.position, role: m.role, muted: !!m.muted, joinedAt: m.joinedAt }; }
+function broadcastMembers() { io.to(ROOM).emit('members', [...members.values()].map(publicMember)); }
 
-// Der Server vermittelt nur Signalisierungsdaten. Audio läuft per WebRTC direkt
-// zwischen den Endgeräten, soweit deren Netzwerke das zulassen.
-io.on("connection", (socket) => {
-  socket.on("join-room", ({ room, name, position, role }) => {
-    room = String(room || "").trim().slice(0, 32);
-    name = String(name || "").trim().slice(0, 32);
-    position = String(position || "").trim().slice(0, 40);
-    role = role === "foh" ? "foh" : "tech";
-    if (!room || !name || !position) return;
-
-    socket.data = { room, name, position, role };
-    socket.join(room);
-
-    const peers = [...(io.sockets.adapter.rooms.get(room) || [])]
-      .filter(id => id !== socket.id)
-      .map(id => {
-        const s = io.sockets.sockets.get(id);
-        return s ? { id, name: s.data.name, position: s.data.position, role: s.data.role } : null;
-      }).filter(Boolean);
-
-    socket.emit("room-peers", peers);
-    socket.to(room).emit("peer-joined", {
-      id: socket.id, name, position, role
-    });
-    io.to(room).emit("member-list", getMembers(room));
+io.on('connection', socket => {
+  // Windows Companion registriert sich separat mit dem FOH-Code.
+  socket.on('companion:register', (payload = {}, ack = () => {}) => {
+    if (String(payload.fohCode || '') !== FOH_CODE) return ack({ ok: false, error: 'FOH-Code falsch.' });
+    socket.data.companion = true;
+    companions.add(socket.id);
+    ack({ ok: true });
+    io.to(ROOM).emit('companion:status', { online: true });
+  });
+  socket.on('streamdeck:action', (payload = {}, ack = () => {}) => {
+    if (!socket.data.joined || socket.data.role !== 'foh') return ack({ ok: false, error: 'Nur FOH darf PC-Aktionen auslösen.' });
+    const allowed = ['notepad','calculator','explorer','browser','hotkey'];
+    if (!allowed.includes(payload.type)) return ack({ ok: false, error: 'Aktion nicht erlaubt.' });
+    if (payload.type === 'hotkey' && !['ctrl+s','ctrl+z','ctrl+shift+s','alt+tab','win+e','ctrl+f','ctrl+p'].includes(payload.key)) return ack({ ok: false, error: 'Tastenkombination nicht freigegeben.' });
+    const targets = [...companions];
+    if (!targets.length) return ack({ ok: false, error: 'Windows Companion ist nicht verbunden.' });
+    targets.forEach(id => io.to(id).emit('companion:execute', { type: payload.type, key: payload.key }));
+    ack({ ok: true });
+  });
+  socket.on('join', (payload = {}, ack = () => {}) => {
+    if (socket.data.joined) return ack({ ok: false, error: 'Du bist bereits verbunden.' });
+    const roomCode = String(payload.roomCode || '');
+    const role = payload.role === 'foh' ? 'foh' : 'tech';
+    const name = safeText(payload.name, 28);
+    const position = safeText(payload.position, 32);
+    if (roomCode !== ROOM_CODE) return ack({ ok: false, error: 'Der Veranstaltungs-Code ist falsch.' });
+    if (!name) return ack({ ok: false, error: 'Bitte gib einen Namen ein.' });
+    if (role === 'foh' && String(payload.fohCode || '') !== FOH_CODE) return ack({ ok: false, error: 'Der FOH-Code ist falsch.' });
+    socket.data.joined = true;
+    socket.data.role = role;
+    socket.data.name = name;
+    socket.join(ROOM);
+    const member = { id: socket.id, name, position: position || (role === 'foh' ? 'FOH' : 'Technik'), role, muted: false, joinedAt: Date.now() };
+    members.set(socket.id, member);
+    ack({ ok: true, self: publicMember(member), members: [...members.values()].map(publicMember) });
+    socket.emit('companion:status', { online: companions.size > 0 });
+    socket.to(ROOM).emit('peer-joined', publicMember(member));
+    broadcastMembers();
   });
 
-  for (const event of ["offer", "answer", "ice-candidate"]) {
-    socket.on(event, ({ to, data }) => {
-      if (!socket.data?.room || !to) return;
-      const target = io.sockets.sockets.get(to);
-      if (!target || target.data?.room !== socket.data.room) return;
-      io.to(to).emit(event, { from: socket.id, data });
-    });
-  }
-
-  socket.on("chat-message", ({ to, message }) => {
-    if (!socket.data?.room) return;
-    const payload = {
-      from: socket.id, name: socket.data.name,
-      position: socket.data.position,
-      message: String(message || "").trim().slice(0, 500),
-      time: new Date().toISOString()
-    };
-    if (!payload.message) return;
-    if (to && io.sockets.sockets.get(to)?.data?.room === socket.data.room) {
-      io.to(to).emit("chat-message", payload);
-      socket.emit("chat-message", { ...payload, own: true });
-    } else {
-      io.to(socket.data.room).emit("chat-message", { ...payload, own: socket.id === payload.from });
-    }
+  socket.on('signal', ({ to, data } = {}) => {
+    if (!socket.data.joined || typeof to !== 'string' || !members.has(to)) return;
+    io.to(to).emit('signal', { from: socket.id, data });
   });
-
-  socket.on("disconnect", () => {
-    const room = socket.data?.room;
-    if (room) {
-      socket.to(room).emit("peer-left", socket.id);
-      io.to(room).emit("member-list", getMembers(room));
-    }
+  socket.on('chat', ({ to, text } = {}) => {
+    if (!socket.data.joined) return;
+    const body = safeText(text, 500);
+    if (!body) return;
+    const msg = { from: socket.id, fromName: socket.data.name, text: body, at: Date.now() };
+    if (to === 'all') io.to(ROOM).emit('chat', msg);
+    else if (members.has(to)) io.to(to).emit('chat', msg);
+  });
+  socket.on('set-muted', muted => {
+    const m = members.get(socket.id);
+    if (!m) return;
+    m.muted = !!muted;
+    broadcastMembers();
+  });
+  socket.on('disconnect', () => {
+    if (companions.has(socket.id)) { companions.delete(socket.id); io.to(ROOM).emit('companion:status', { online: companions.size > 0 }); }
+    if (!members.has(socket.id)) return;
+    members.delete(socket.id);
+    socket.to(ROOM).emit('peer-left', { id: socket.id });
+    broadcastMembers();
   });
 });
-
-function getMembers(room) {
-  return [...(io.sockets.adapter.rooms.get(room) || [])].map(id => {
-    const s = io.sockets.sockets.get(id);
-    return s ? { id, name: s.data.name, position: s.data.position, role: s.data.role } : null;
-  }).filter(Boolean);
-}
 
 server.listen(PORT, () => console.log(`TECH COM läuft auf Port ${PORT}`));

@@ -1,36 +1,37 @@
-# TECH COM – Schulversion
+# TECH COM – Windows Companion
 
-Eine kleine Intercom-Web-App für eine einzelne Veranstaltungstechnikgruppe.
+Diese Version ergänzt TECH COM um einen Windows-Companion mit Infobereichsymbol (Tray) und einem ersten Stream-Deck-Modul.
 
-## Wie funktioniert die Verbindung?
-- Audio läuft über WebRTC direkt zwischen den Geräten (Peer-to-Peer).
-- Der Node.js-Server vermittelt nur Signalisierungsdaten (wer verbindet sich mit wem).
-- STUN hilft bei der direkten Verbindung. Manche Netzwerke blockieren direkte Verbindungen; dafür wäre später ein TURN-Server nötig.
-- Diese Version nutzt ein Mesh: Jedes Gerät baut eine Verbindung zu jedem anderen Gerät auf. Für kleine Teams geeignet, aber nicht für große Gruppen.
+## Enthalten
+- bestehende TECH-COM-Web-App (Intercom, Feedback Radar, Patchplan, Werkzeuge)
+- Stream-Deck-Seite mit freigegebenen Programmstarts und Tastenkürzeln
+- Windows-Companion mit Tray-Symbol; Fenster schließen/minimieren blendet es nur aus
+- Companion startet den lokalen TECH-COM-Server automatisch, wenn die Serveradresse `http://localhost:3000` ist
+- nur angemeldete FOH-Sockets können Stream-Deck-Aktionen anfordern; der Windows-Companion akzeptiert nur fest definierte Aktionen
 
-## Lokal starten
-Voraussetzung: Node.js 18 oder neuer.
+## Einmaliger Start aus dem Projektordner (Windows)
+1. Installiere Node.js LTS.
+2. Entpacke das ZIP in einen festen Ordner.
+3. Öffne dort PowerShell oder Terminal und führe aus:
+   ```powershell
+   npm install
+   npm run companion
+   ```
+4. Beim ersten Start öffnet sich die Companion-Einstellung. Serveradresse auf `http://localhost:3000` lassen und Veranstaltungs-Code sowie FOH-Admin-Code eintragen. Das sind dieselben Codes, die du für TECH COM verwendest.
+5. Speichern. Der Companion startet den TECH-COM-Server automatisch. Windows kann beim ersten Start eine Firewall-Freigabe für Node/Electron anfragen; erlaube private Netzwerke.
+6. iPad und Samsung müssen im selben lokalen Netzwerk sein. Öffne dort `http://IP-DES-WINDOWS-PC:3000` im Browser und melde dich mit dem Veranstaltungs-Code an. Das Samsung/FOH-Gerät muss den FOH-Modus und FOH-Code verwenden.
 
-```bash
+## Windows-Installer bauen
+Auf einem Windows-PC mit Node.js im Projektordner:
+```powershell
 npm install
-npm start
+npm run dist
 ```
-Dann `http://localhost:3000` öffnen.
+Der Installer liegt anschließend unter `dist/TECH-COM-Companion-Setup-1.1.0.exe`.
 
-**Mikrofonzugriff:** Im Browser funktioniert `getUserMedia` normalerweise nur über HTTPS oder `localhost`. Für mehrere Handys/iPads muss die App daher auf einem HTTPS-fähigen Host laufen.
-
-## Auf dem iPad installieren
-1. TECH COM in Safari über die HTTPS-Adresse öffnen.
-2. Teilen → „Zum Home-Bildschirm“.
-3. Mikrofonzugriff erlauben.
-4. Safari/PWA während der Veranstaltung im Vordergrund lassen. iPadOS kann Hintergrund-Web-Apps und deren Audioverbindungen pausieren.
-
-## Wichtige Grenzen
-- Nicht ohne Signalisierungsserver: Audio ist direkt, der Verbindungsaufbau benötigt aber einen Server.
-- Nur STUN ist enthalten. Bei manchen Mobilfunk-/WLAN-Konstellationen klappt P2P nicht; TURN wäre dann nötig.
-- Keine Anmeldung mit Passwort, keine Verschlüsselung der Chat-Nachrichten auf Anwendungsebene, keine Moderations- oder Missbrauchsschutzfunktionen.
-- WebRTC verschlüsselt Medienverbindungen transportseitig, trotzdem ist dies ein Prototyp und keine geprüfte sicherheitskritische Intercom-Anlage.
-- Mesh-Verbindungen belasten jedes Gerät mit zunehmender Teilnehmerzahl. Für einen kleinen Testkreis verwenden und bei wichtigen Veranstaltungen ein bewährtes Intercom-System als Rückfallebene behalten.
-
-## Deploy
-Auf einem Node.js-Host deployen, der WebSocket-Verbindungen unterstützt. HTTPS ist für Mikrofonzugriff erforderlich. Der Dienst muss dauerhaft laufen; ein kostenloser Host mit Schlafmodus kann den Verbindungsaufbau verzögern.
+## Hinweise
+- Der Companion muss laufen, damit PC-Aktionen ausgeführt werden.
+- Das Schließen des Fensters blendet es in den Infobereich aus. Rechtsklick auf das Tray-Symbol > Beenden stoppt es.
+- Der lokale Server verwendet Port 3000. Falls dieser belegt ist, muss der Port vorerst in `electron/main.js` und in der Serveradresse konsistent geändert werden.
+- Die Stream-Deck-Aktionen sind bewusst begrenzt (Editor, Rechner, Explorer, Standardbrowser und ausgewählte Tastenkürzel). Beliebige Shell-Befehle oder frei übertragene Dateipfade werden nicht ausgeführt.
+- Dies ist ein erster funktionsfähiger Grundausbau. Benutzerdefinierte Seiten/Buttons und ein sauberer Installer-Download sind mögliche nächste Ausbaustufen.
